@@ -80,14 +80,22 @@ export default function HospitalRegisterForm() {
     e.preventDefault();
     if (!nhisUid.trim()) { setUidError("Please enter your NHIS UID"); return; }
     setUidChecking(true); setUidError("");
+    
     try {
-      const { data } = await authService.verifyUid(nhisUid);
-      if (data.isValid) setStep(2);
-      else setUidError("This NHIS UID was not found. Please check and try again.");
-    } catch {
-      // Dev fallback — allow any UID
-      setStep(2);
-    } finally { setUidChecking(false); }
+      const { data: responseWrapper } = await authService.verifyUid(nhisUid);
+      
+      // Fixed: Drills into inner backend envelope
+      if (responseWrapper && responseWrapper.data?.isValid) { 
+        setStep(2);
+      } else {
+        setUidError("This NHIS UID was not found. Please check and try again.");
+      }
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || "Verification failed. Please try again.";
+      setUidError(errMsg);
+    } finally { 
+      setUidChecking(false); 
+    }
   }
 
   function validate() {
@@ -108,18 +116,34 @@ export default function HospitalRegisterForm() {
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setErrors({}); setGlobalError(""); setLoading(true);
+    
     try {
-      const { data } = await authService.registerHospital({
-        nhisUid, hospitalName: fields.hospitalName, email: fields.email,
-        password: fields.password, phoneNumber: fields.phoneNumber, address: fields.address,
+      const { data: responseWrapper } = await authService.registerHospital({
+        // Fixed payload key from nhisUid to hospitalUid
+        hospitalUid: nhisUid, 
+        hospitalName: fields.hospitalName, 
+        email: fields.email,
+        password: fields.password, 
+        phoneNumber: fields.phoneNumber, 
+        address: fields.address,
       });
-      setAuth(data.user, data.token, data.refreshToken);
-      Cookies.set("hms-token", data.token, { expires: 1 });
-      Cookies.set("hms-role", data.user.role, { expires: 1 });
-      router.push("/admin");
+
+      // Fixed: Drill down into responseWrapper.data to safely destructure the token payload data
+      if (responseWrapper && responseWrapper.isSuccess && responseWrapper.data) {
+        const tokenData = responseWrapper.data;
+
+        setAuth(tokenData.user, tokenData.token, tokenData.refreshToken);
+        Cookies.set("hms-token", tokenData.token, { expires: 1 });
+        Cookies.set("hms-role", tokenData.user.role, { expires: 1 });
+        router.push("/admin");
+      } else {
+        setGlobalError(responseWrapper?.message || "Registration failed. Please try again.");
+      }
     } catch (err: any) {
       setGlobalError(err?.response?.data?.message || "Registration failed. Please try again.");
-    } finally { setLoading(false); }
+    } finally { 
+      setLoading(false); 
+    }
   }
 
   /* ── STEP 1 ── */

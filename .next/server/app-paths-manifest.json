@@ -1,6 +1,4 @@
 {
-  "/_not-found/page": "app/_not-found/page.js",
-  "/favicon.ico/route": "app/favicon.ico/route.js",
-  "/(auth)/register/[role]/page": "app/(auth)/register/[role]/page.js",
-  "/(auth)/login/[role]/page": "app/(auth)/login/[role]/page.js"
+  "/(auth)/login/[role]/page": "app/(auth)/login/[role]/page.js",
+  "/(auth)/register/[role]/page": "app/(auth)/register/[role]/page.js"
 }
