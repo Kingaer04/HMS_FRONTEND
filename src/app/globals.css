@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'DM Mono', 'Fira Code', monospace;
+
+  --navy-950: #060D1A;
+  --navy-900: #0A1628;
+  --navy-800: #0F2044;
+  --navy-700: #162D5E;
+  --navy-600: #1E3A7A;
+
+  --teal-600: #1A8C84;
+  --teal-500: #1FA89E;
+  --teal-400: #35C4BA;
+
+  --gray-50:  #F7F8FC;
+  --gray-100: #EAECF2;
+  --gray-200: #D4D8E4;
+  --gray-300: #B0B8CC;
+  --gray-400: #8896A8;
+  --gray-500: #5E6E82;
+  --gray-600: #3D4F63;
+  --gray-700: #253040;
+  --gray-800: #151E2B;
+  --gray-900: #0A1018;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body { font-family: var(--font-sans); background: #F5F6FA; color: var(--gray-800); line-height: 1.6; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulseSoft { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
