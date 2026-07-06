@@ -70,7 +70,7 @@ export default function HospitalRegisterForm() {
     adminLastName: "",
     adminEmail: "",
     adminPhoneNumber: "",
-    phoneNumber: "", // Adding primary hospital phone match
+    phoneNumber: "", 
     blockNumber: "",
     street: "",
     state: "",
@@ -94,6 +94,7 @@ export default function HospitalRegisterForm() {
     
     try {
       const { data: responseWrapper } = await authService.verifyUid(nhisUid);
+      
       if (responseWrapper && responseWrapper.data?.isValid) { 
         setStep(2);
       } else {
@@ -144,7 +145,7 @@ export default function HospitalRegisterForm() {
     setErrors({}); setGlobalError(""); setLoading(true);
     
     try {
-      // Adjusted keys back to exact camelCase naming schema from image_de17cf.png
+      // Removed merge conflicts and duplicated old layout blocks
       const { data: responseWrapper } = await authService.registerHospital({
         hospitalName: fields.hospitalName,
         hospitalUID: nhisUid, 
@@ -164,6 +165,7 @@ export default function HospitalRegisterForm() {
 
       if (responseWrapper && responseWrapper.isSuccess && responseWrapper.data) {
         const tokenData = responseWrapper.data;
+
         setAuth(tokenData.user, tokenData.token, tokenData.refreshToken);
         Cookies.set("hms-token", tokenData.token, { expires: 1 });
         Cookies.set("hms-role", tokenData.user.role, { expires: 1 });

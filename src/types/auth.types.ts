@@ -64,12 +64,12 @@ export interface LoginDto {
 
 export interface RegisterHospitalDto {
   hospitalName: string;
-  hospitalUID: string;
+  hospitalUID: string; // Keeps the correct naming format from your verify flow
   blockNumber: string;
   street: string;
   state: string;
   phoneNumber: string;
-  alternativePhoneNumber: string;
+  alternativePhoneNumber: string | null; // Explicitly allows null so 'as any' isn't needed
   hospitalEmail: string;
   adminFirstName: string;
   adminLastName: string;

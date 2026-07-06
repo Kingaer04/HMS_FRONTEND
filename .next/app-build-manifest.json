@@ -20,6 +20,7 @@
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/(auth)/login/[role]/page.js"
+<<<<<<< HEAD
     ],
     "/(dashboard)/admin/page": [
       "static/chunks/webpack.js",
@@ -30,6 +31,8 @@
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/(dashboard)/layout.js"
+=======
+>>>>>>> ecddac0ccd87266cac8715df7865c57b3a440a6e
     ]
   }
 }
