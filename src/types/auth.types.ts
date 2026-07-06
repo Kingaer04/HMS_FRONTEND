@@ -28,6 +28,14 @@ export const ROLE_SLUG_MAP: Record<RoleSlug, Role> = {
   "lab-technician": "LabTechnician",
 };
 
+// Generic API response envelope to handle backend response wrappers globally
+export interface ApiResponse<T> {
+  isSuccess: boolean;
+  message: string;
+  data: T;
+  errors: any;
+}
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -55,12 +63,20 @@ export interface LoginDto {
 }
 
 export interface RegisterHospitalDto {
-  nhisUid: string;
   hospitalName: string;
-  email: string;
-  password: string;
+  hospitalUID: string;
+  blockNumber: string;
+  street: string;
+  state: string;
   phoneNumber: string;
-  address: string;
+  alternativePhoneNumber: string;
+  hospitalEmail: string;
+  adminFirstName: string;
+  adminLastName: string;
+  adminEmail: string;
+  adminPhoneNumber: string;
+  password: string;
+  confirmPassword: string;
 }
 
 export interface RegisterDoctorDto {

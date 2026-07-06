@@ -64,9 +64,20 @@ export default function HospitalRegisterForm() {
   const [uidError, setUidError] = useState("");
 
   const [fields, setFields] = useState({
-    hospitalName: "", email: "", password: "", confirmPassword: "",
-    phoneNumber: "", address: "",
+    hospitalName: "",
+    hospitalEmail: "",
+    adminFirstName: "",
+    adminLastName: "",
+    adminEmail: "",
+    adminPhoneNumber: "",
+    phoneNumber: "", // Adding primary hospital phone match
+    blockNumber: "",
+    street: "",
+    state: "",
+    password: "",
+    confirmPassword: "",
   });
+  
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [globalError, setGlobalError] = useState("");
@@ -80,26 +91,49 @@ export default function HospitalRegisterForm() {
     e.preventDefault();
     if (!nhisUid.trim()) { setUidError("Please enter your NHIS UID"); return; }
     setUidChecking(true); setUidError("");
+    
     try {
-      const { data } = await authService.verifyUid(nhisUid);
-      if (data.isValid) setStep(2);
-      else setUidError("This NHIS UID was not found. Please check and try again.");
-    } catch {
-      // Dev fallback — allow any UID
-      setStep(2);
-    } finally { setUidChecking(false); }
+      const { data: responseWrapper } = await authService.verifyUid(nhisUid);
+      if (responseWrapper && responseWrapper.data?.isValid) { 
+        setStep(2);
+      } else {
+        setUidError("This NHIS UID was not found. Please check and try again.");
+      }
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || "Verification failed. Please try again.";
+      setUidError(errMsg);
+    } finally { 
+      setUidChecking(false); 
+    }
   }
 
   function validate() {
     const e: Record<string, string> = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     if (!fields.hospitalName.trim()) e.hospitalName = "Hospital name is required";
-    if (!fields.email.trim()) e.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) e.email = "Enter a valid email";
+    
+    if (!fields.hospitalEmail.trim()) e.hospitalEmail = "Hospital email is required";
+    else if (!emailRegex.test(fields.hospitalEmail)) e.hospitalEmail = "Enter a valid hospital email";
+
+    if (!fields.adminFirstName.trim()) e.adminFirstName = "Admin first name is required";
+    if (!fields.adminLastName.trim()) e.adminLastName = "Admin last name is required";
+
+    if (!fields.adminEmail.trim()) e.adminEmail = "Admin email is required";
+    else if (!emailRegex.test(fields.adminEmail)) e.adminEmail = "Enter a valid admin email";
+
+    if (!fields.phoneNumber.trim()) e.phoneNumber = "Hospital phone number is required";
+    if (!fields.adminPhoneNumber.trim()) e.adminPhoneNumber = "Admin phone number is required";
+    
+    if (!fields.blockNumber.trim()) e.blockNumber = "Block number is required";
+    if (!fields.street.trim()) e.street = "Street field is required";
+    if (!fields.state.trim()) e.state = "State field is required";
+
     if (!fields.password) e.password = "Password is required";
     else if (fields.password.length < 8) e.password = "Min. 8 characters";
+    
     if (fields.confirmPassword !== fields.password) e.confirmPassword = "Passwords do not match";
-    if (!fields.phoneNumber.trim()) e.phoneNumber = "Phone number is required";
-    if (!fields.address.trim()) e.address = "Address is required";
+    
     return e;
   }
 
@@ -108,18 +142,46 @@ export default function HospitalRegisterForm() {
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setErrors({}); setGlobalError(""); setLoading(true);
+    
     try {
-      const { data } = await authService.registerHospital({
-        nhisUid, hospitalName: fields.hospitalName, email: fields.email,
-        password: fields.password, phoneNumber: fields.phoneNumber, address: fields.address,
+      // Adjusted keys back to exact camelCase naming schema from image_de17cf.png
+      const { data: responseWrapper } = await authService.registerHospital({
+        hospitalName: fields.hospitalName,
+        hospitalUID: nhisUid, 
+        blockNumber: fields.blockNumber,
+        street: fields.street,
+        state: fields.state,
+        phoneNumber: fields.phoneNumber, 
+        alternativePhoneNumber: null as any, 
+        hospitalEmail: fields.hospitalEmail,
+        adminFirstName: fields.adminFirstName,
+        adminLastName: fields.adminLastName,
+        adminEmail: fields.adminEmail,
+        adminPhoneNumber: fields.adminPhoneNumber,
+        password: fields.password, 
+        confirmPassword: fields.confirmPassword,
       });
-      setAuth(data.user, data.token, data.refreshToken);
-      Cookies.set("hms-token", data.token, { expires: 1 });
-      Cookies.set("hms-role", data.user.role, { expires: 1 });
-      router.push("/admin");
+
+      if (responseWrapper && responseWrapper.isSuccess && responseWrapper.data) {
+        const tokenData = responseWrapper.data;
+        setAuth(tokenData.user, tokenData.token, tokenData.refreshToken);
+        Cookies.set("hms-token", tokenData.token, { expires: 1 });
+        Cookies.set("hms-role", tokenData.user.role, { expires: 1 });
+        router.push("/admin");
+      } else {
+        setGlobalError(responseWrapper?.message || "Registration failed. Please try again.");
+      }
     } catch (err: any) {
-      setGlobalError(err?.response?.data?.message || "Registration failed. Please try again.");
-    } finally { setLoading(false); }
+      const validationErrors = err?.response?.data?.errors;
+      if (validationErrors) {
+        const firstErrKey = Object.keys(validationErrors)[0];
+        setGlobalError(`${validationErrors[firstErrKey][0]}`);
+      } else {
+        setGlobalError(err?.response?.data?.message || "Registration failed. Please try again.");
+      }
+    } finally { 
+      setLoading(false); 
+    }
   }
 
   /* ── STEP 1 ── */
@@ -146,7 +208,6 @@ export default function HospitalRegisterForm() {
           checking={uidChecking}
         />
 
-        {/* Quick-fill chips */}
         <div style={{
           marginTop: 12, padding: "12px 14px", borderRadius: 10,
           background: "#F7F8FC", border: "1px solid #EAECF2",
@@ -194,7 +255,6 @@ export default function HospitalRegisterForm() {
         />
         <StepIndicator step={2} accent={ACCENT} />
 
-        {/* Verified UID pill */}
         <div style={{
           display: "flex", alignItems: "center", gap: 8, marginBottom: 20,
           padding: "10px 14px", borderRadius: 10,
@@ -220,20 +280,49 @@ export default function HospitalRegisterForm() {
         )}
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <FormField label="Hospital name" name="hospitalName" placeholder="e.g. Lagos University Teaching Hospital"
-            value={fields.hospitalName} onChange={set("hospitalName")} error={errors.hospitalName} required accentColor={ACCENT} />
-          <FormField label="Admin email" name="email" type="email" placeholder="admin@hospital.ng"
-            value={fields.email} onChange={set("email")} error={errors.email} required accentColor={ACCENT} autoComplete="email" />
+          {/* Hospital Basic Details */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <FormField label="Hospital name" name="hospitalName" placeholder="e.g. Lagos General Hospital"
+              value={fields.hospitalName} onChange={set("hospitalName")} error={errors.hospitalName} required accentColor={ACCENT} />
+            <FormField label="Hospital phone number" name="phoneNumber" type="tel" placeholder="+2347012345678"
+              value={fields.phoneNumber} onChange={set("phoneNumber")} error={errors.phoneNumber} required accentColor={ACCENT} />
+          </div>
+          
+          <FormField label="Hospital contact email" name="hospitalEmail" type="email" placeholder="contact@hospital.ng"
+            value={fields.hospitalEmail} onChange={set("hospitalEmail")} error={errors.hospitalEmail} required accentColor={ACCENT} />
+          
+          {/* Admin Details */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <FormField label="Admin first name" name="adminFirstName" placeholder="John"
+              value={fields.adminFirstName} onChange={set("adminFirstName")} error={errors.adminFirstName} required accentColor={ACCENT} />
+            <FormField label="Admin last name" name="adminLastName" placeholder="Doe"
+              value={fields.adminLastName} onChange={set("adminLastName")} error={errors.adminLastName} required accentColor={ACCENT} />
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <FormField label="Admin email" name="adminEmail" type="email" placeholder="admin@hospital.ng"
+              value={fields.adminEmail} onChange={set("adminEmail")} error={errors.adminEmail} required accentColor={ACCENT} autoComplete="email" />
+            <FormField label="Admin phone number" name="adminPhoneNumber" type="tel" placeholder="+2348000000000"
+              value={fields.adminPhoneNumber} onChange={set("adminPhoneNumber")} error={errors.adminPhoneNumber} required accentColor={ACCENT} />
+          </div>
+
+          {/* Granular Address Details */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr 2fr", gap: 12 }}>
+            <FormField label="Block No." name="blockNumber" placeholder="e.g. 4B"
+              value={fields.blockNumber} onChange={set("blockNumber")} error={errors.blockNumber} required accentColor={ACCENT} />
+            <FormField label="Street" name="street" placeholder="e.g. Broad Street"
+              value={fields.street} onChange={set("street")} error={errors.street} required accentColor={ACCENT} />
+            <FormField label="State" name="state" placeholder="e.g. Lagos"
+              value={fields.state} onChange={set("state")} error={errors.state} required accentColor={ACCENT} />
+          </div>
+
+          {/* Passwords */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <FormField label="Password" name="password" type="password" placeholder="Min. 8 characters"
               value={fields.password} onChange={set("password")} error={errors.password} required accentColor={ACCENT} autoComplete="new-password" />
             <FormField label="Confirm password" name="confirmPassword" type="password" placeholder="Repeat password"
               value={fields.confirmPassword} onChange={set("confirmPassword")} error={errors.confirmPassword} required accentColor={ACCENT} autoComplete="new-password" />
           </div>
-          <FormField label="Phone number" name="phoneNumber" type="tel" placeholder="+234 800 000 0000"
-            value={fields.phoneNumber} onChange={set("phoneNumber")} error={errors.phoneNumber} required accentColor={ACCENT} />
-          <FormField label="Hospital address" name="address" placeholder="Street, City, State"
-            value={fields.address} onChange={set("address")} error={errors.address} required accentColor={ACCENT} />
         </div>
 
         <div style={{ marginTop: 24 }}>
