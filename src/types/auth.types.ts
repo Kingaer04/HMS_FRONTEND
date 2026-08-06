@@ -28,14 +28,6 @@ export const ROLE_SLUG_MAP: Record<RoleSlug, Role> = {
   "lab-technician": "LabTechnician",
 };
 
-// Generic API response envelope to handle backend response wrappers globally
-export interface ApiResponse<T> {
-  isSuccess: boolean;
-  message: string;
-  data: T;
-  errors: any;
-}
-
 export interface AuthUser {
   id: string;
   email: string;
@@ -63,20 +55,12 @@ export interface LoginDto {
 }
 
 export interface RegisterHospitalDto {
+  nhisUid: string;
   hospitalName: string;
-  hospitalUID: string; // Keeps the correct naming format from your verify flow
-  blockNumber: string;
-  street: string;
-  state: string;
-  phoneNumber: string;
-  alternativePhoneNumber: string | null; // Explicitly allows null so 'as any' isn't needed
-  hospitalEmail: string;
-  adminFirstName: string;
-  adminLastName: string;
-  adminEmail: string;
-  adminPhoneNumber: string;
+  email: string;
   password: string;
-  confirmPassword: string;
+  phoneNumber: string;
+  address: string;
 }
 
 export interface RegisterDoctorDto {

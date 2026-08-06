@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosError } from "axios";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:57619";
+// Use relative URL so requests go through Next.js rewrites proxy → no CORS
+const BASE_URL = "";
 
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (t: string) => void; reject: (e: unknown) => void }> = [];
@@ -17,23 +18,29 @@ export const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
   timeout: 30000,
+  withCredentials: false,
 });
 
-// Request interceptor — attach token
+// Attach Bearer token from Zustand persisted store
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (typeof window !== "undefined") {
-    const stored = localStorage.getItem("hms-auth");
-    if (stored) {
-      const { state } = JSON.parse(stored);
-      if (state?.token) {
-        config.headers.Authorization = `Bearer ${state.token}`;
+    try {
+      const stored = localStorage.getItem("hms-auth");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        const token = parsed?.state?.token;
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
       }
+    } catch {
+      // ignore parse errors
     }
   }
   return config;
 });
 
-// Response interceptor — handle 401 / token refresh
+// Handle 401 — silent token refresh
 apiClient.interceptors.response.use(
   (res) => res,
   async (error: AxiosError) => {
@@ -55,24 +62,26 @@ apiClient.interceptors.response.use(
       try {
         const stored = localStorage.getItem("hms-auth");
         if (!stored) throw new Error("No auth");
-        const { state } = JSON.parse(stored);
-        const { data } = await axios.post(`${BASE_URL}/api/auth/refresh-token`, {
-          refreshToken: state.refreshToken,
-        });
+        const parsed = JSON.parse(stored);
+        const refreshToken = parsed?.state?.refreshToken;
+        if (!refreshToken) throw new Error("No refresh token");
 
-        const newToken = data.token;
-        // Update stored token
-        state.token = newToken;
-        state.refreshToken = data.refreshToken;
-        localStorage.setItem("hms-auth", JSON.stringify({ state }));
+        const { data } = await axios.post("/api/auth/refresh-token", { refreshToken });
 
-        processQueue(null, newToken);
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        // Update persisted store
+        parsed.state.token = data.token;
+        parsed.state.refreshToken = data.refreshToken;
+        localStorage.setItem("hms-auth", JSON.stringify(parsed));
+
+        processQueue(null, data.token);
+        originalRequest.headers.Authorization = `Bearer ${data.token}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
         localStorage.removeItem("hms-auth");
-        if (typeof window !== "undefined") window.location.href = "/login/hospital";
+        if (typeof window !== "undefined") {
+          window.location.href = "/login/hospital";
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

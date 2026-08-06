@@ -1398,6 +1398,12 @@ body { font-family: var(--font-sans); background: #F5F6FA; color: var(--gray-800
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pulseSoft { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+/* Prevent outer page scroll on auth pages */
+html, body {
+  overflow: hidden;
+  height: 100%;
+}
 .hover\:bg-green-700:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(21 128 61 / var(--tw-bg-opacity, 1));

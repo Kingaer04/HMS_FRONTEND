@@ -192,11 +192,7 @@
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	!function() {
-<<<<<<< HEAD
-/******/ 		__webpack_require__.h = function() { return "b0db0a82525d9cfe"; }
-=======
-/******/ 		__webpack_require__.h = function() { return "9c285b62b24e6a84"; }
->>>>>>> ecddac0ccd87266cac8715df7865c57b3a440a6e
+/******/ 		__webpack_require__.h = function() { return "6d00a9d0286fa631"; }
 /******/ 	}();
 /******/ 	
 /******/ 	/* webpack/runtime/global */

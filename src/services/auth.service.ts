@@ -1,15 +1,15 @@
 import apiClient from "@/lib/api/client";
 import {
   LoginHospitalDto, LoginDto, RegisterHospitalDto, RegisterDoctorDto,
-  RegisterReceptionistDto, RegisterPatientDto, RegisterLabTechDto, TokenResponse, ApiResponse
+  RegisterReceptionistDto, RegisterPatientDto, RegisterLabTechDto, TokenResponse
 } from "@/types/auth.types";
 
 const authService = {
   verifyUid: (nhisUid: string) =>
-    apiClient.post<ApiResponse<{ isValid: boolean; hospitalName?: string }>>("/api/auth/verify-uid", { hospitalUID: nhisUid }),
+    apiClient.post<{ isValid: boolean }>("/api/auth/verify-uid", { nhisUid }),
 
   registerHospital: (dto: RegisterHospitalDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/register/hospital", dto),
+    apiClient.post<TokenResponse>("/api/auth/register/hospital", dto),
 
   loginHospital: (dto: LoginHospitalDto) =>
     apiClient.post<TokenResponse>("/api/auth/login/hospital", dto),
