@@ -5,11 +5,11 @@ const nextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: "http://localhost:57619/api/:path*",
+        destination: "https://localhost:57619/api/:path*",
       },
       {
         source: "/hubs/:path*",
-        destination: "http://localhost:57619/hubs/:path*",
+        destination: "https://localhost:57619/hubs/:path*",
       },
     ];
   },

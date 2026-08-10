@@ -79,15 +79,35 @@ export default function HospitalRegisterForm() {
   async function verifyUid(e: React.FormEvent) {
     e.preventDefault();
     if (!nhisUid.trim()) { setUidError("Please enter your NHIS UID"); return; }
-    setUidChecking(true); setUidError("");
+    
+    setUidChecking(true); 
+    setUidError("");
+
     try {
-      const { data } = await authService.verifyUid(nhisUid);
-      if (data.isValid) setStep(2);
-      else setUidError("This NHIS UID was not found. Please check and try again.");
-    } catch {
-      // Dev fallback — allow any UID
-      setStep(2);
-    } finally { setUidChecking(false); }
+      const response = await authService.verifyUid(nhisUid);
+      const apiRes = response.data;
+
+      if (apiRes?.isSuccess && apiRes?.data?.isValid) {
+        // Auto-populate Step 2 with data returned from backend
+        setFields(prev => ({
+          ...prev,
+          hospitalName: apiRes.data.hospitalName || prev.hospitalName,
+        }));
+
+        setStep(2);
+      } else {
+        setUidError(apiRes?.message || "This NHIS UID was not found. Please check and try again.");
+      }
+    } catch (err: any) {
+      const serverMessage = 
+        err?.response?.data?.message || 
+        err?.response?.data?.title || 
+        "Unable to verify NHIS UID. Please check your backend service connection.";
+      
+      setUidError(serverMessage);
+    } finally { 
+      setUidChecking(false); 
+    }
   }
 
   function validate() {
@@ -108,18 +128,28 @@ export default function HospitalRegisterForm() {
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setErrors({}); setGlobalError(""); setLoading(true);
+
     try {
-      const { data } = await authService.registerHospital({
+      const response = await authService.registerHospital({
         nhisUid, hospitalName: fields.hospitalName, email: fields.email,
         password: fields.password, phoneNumber: fields.phoneNumber, address: fields.address,
       });
+
+      const data = response.data.data;
       setAuth(data.user, data.token, data.refreshToken);
       Cookies.set("hms-token", data.token, { expires: 1 });
       Cookies.set("hms-role", data.user.role, { expires: 1 });
       router.push("/admin");
     } catch (err: any) {
-      setGlobalError(err?.response?.data?.message || "Registration failed. Please try again.");
-    } finally { setLoading(false); }
+      const serverMsg = 
+        err?.response?.data?.message || 
+        err?.response?.data?.title || 
+        (typeof err?.response?.data === 'string' ? err.response.data : null);
+
+      setGlobalError(serverMsg || "Registration failed. Please try again.");
+    } finally { 
+      setLoading(false); 
+    }
   }
 
   /* ── STEP 1 ── */

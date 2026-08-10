@@ -15,10 +15,9 @@ function processQueue(error: unknown, token: string | null = null) {
 }
 
 export const apiClient: AxiosInstance = axios.create({
-  baseURL: BASE_URL,
+  baseURL: "https://localhost:57619", // Direct to .NET, skipping Next.js rewrites
   headers: { "Content-Type": "application/json" },
   timeout: 30000,
-  withCredentials: false,
 });
 
 // Attach Bearer token from Zustand persisted store
