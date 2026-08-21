@@ -1,62 +1,80 @@
 import apiClient from "@/lib/api/client";
 import {
-  LoginHospitalDto, LoginDto, RegisterHospitalDto, RegisterDoctorDto,
-  RegisterReceptionistDto, RegisterPatientDto, RegisterLabTechDto, TokenResponse
+  LoginHospitalDto, LoginDto,
+  RegisterHospitalDto, RegisterDoctorDto,
+  RegisterReceptionistDto, RegisterPatientDto, RegisterLabTechDto,
 } from "@/types/auth.types";
 
-// Generic API response wrapper matching C# ApiResponse<T>
-export interface ApiResponse<T> {
+// ── Backend envelope ──────────────────────────────────────
+// Every response is wrapped:  { isSuccess, data: <T>, message }
+export interface ApiEnvelope<T> {
   isSuccess: boolean;
-  message: string;
-  data: T;
-  errors: string[] | null;
+  data:      T;
+  message?:  string;
 }
 
-// Verification response DTO matching C# NhisVerificationResponseDto
-export interface NhisVerificationResponseDto {
-  isValid: boolean;
-  hospitalName: string;
-  message: string;
+// Specific payload shapes
+export interface VerifyUidData {
+  isValid:       boolean;
+  hospitalName?: string;
 }
+
+export interface TokenData {
+  token:        string;
+  refreshToken: string;
+  user: {
+    id:          string;
+    email:       string;
+    role:        string;
+    hospitalId?: string;
+    firstName?:  string;
+    lastName?:   string;
+    fullName?:   string;
+  };
+}
+// ──────────────────────────────────────────────────────────
 
 const authService = {
+  // The 400 showed { errors: { HospitalUID: [...] } }
+  // so the backend field name is "HospitalUID" not "nhisUid"
   verifyUid: (nhisUid: string) =>
-    apiClient.post<ApiResponse<NhisVerificationResponseDto>>("/api/auth/verify-uid", { 
-      hospitalUID: nhisUid 
-    }),
+    apiClient.post<ApiEnvelope<VerifyUidData>>(
+      "/api/auth/verify-uid",
+      { HospitalUID: nhisUid }   // ← correct field name
+    ),
 
   registerHospital: (dto: RegisterHospitalDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/register/hospital", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/register/hospital", dto),
 
   loginHospital: (dto: LoginHospitalDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/login/hospital", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/login/hospital", dto),
 
   registerDoctor: (dto: RegisterDoctorDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/register/doctor", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/register/doctor", dto),
 
   loginDoctor: (dto: LoginDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/login/doctor", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/login/doctor", dto),
 
   registerReceptionist: (dto: RegisterReceptionistDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/register/receptionist", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/register/receptionist", dto),
 
   loginReceptionist: (dto: LoginDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/login/receptionist", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/login/receptionist", dto),
 
   registerPatient: (dto: RegisterPatientDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/register/patient", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/register/patient", dto),
 
   loginPatient: (dto: LoginDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/login/patient", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/login/patient", dto),
 
   registerLabTech: (dto: RegisterLabTechDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/register/lab-technician", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/register/lab-technician", dto),
 
   loginLabTech: (dto: LoginDto) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/login/lab-technician", dto),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/login/lab-technician", dto),
 
   refreshToken: (refreshToken: string) =>
-    apiClient.post<ApiResponse<TokenResponse>>("/api/auth/refresh-token", { refreshToken }),
+    apiClient.post<ApiEnvelope<TokenData>>("/api/auth/refresh-token", { refreshToken }),
 
   logout: (refreshToken: string) =>
     apiClient.post("/api/auth/logout", { refreshToken }),

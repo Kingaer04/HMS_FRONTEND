@@ -15,7 +15,7 @@ function processQueue(error: unknown, token: string | null = null) {
 }
 
 export const apiClient: AxiosInstance = axios.create({
-  baseURL: "https://localhost:57619", // Direct to .NET, skipping Next.js rewrites
+  baseURL: "https://localhost:57619", 
   headers: { "Content-Type": "application/json" },
   timeout: 30000,
 });
