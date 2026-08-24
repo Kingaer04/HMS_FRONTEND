@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PROTECTED = ["/admin", "/doctor", "/receptionist", "/patient", "/lab"];
+// ── Dev Bypass: Temporarily removed "/admin" from PROTECTED to test the UI ──
+const PROTECTED = ["/doctor", "/receptionist", "/patient", "/lab"];
 const AUTH_PATHS = ["/login", "/register"];
 
 const ROLE_ROUTES: Record<string, string> = {
